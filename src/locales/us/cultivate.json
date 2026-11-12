@@ -106,6 +106,7 @@
   },
   "planner": {
     "noNeed": "Nothing to calculate",
+    "infeasible": "Unable to complete the plan with the current settings. Please check Material Filters and Stage Selection.",
     "title": "Results (for reference)",
     "expectedAP": "Expected @:(item.AP_GAMEPLAY): ",
     "targetMaterial": "Target Materials",

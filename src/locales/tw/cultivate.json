@@ -104,6 +104,7 @@
   },
   "planner": {
     "noNeed": "根本不需要計算啦……",
+    "infeasible": "目前設定下無法完成規劃，請檢查「材料篩選」和「關卡選擇」設定",
     "title": "結果僅供參考",
     "expectedAP": "預計消耗@:(item.AP_GAMEPLAY)：",
     "targetMaterial": "需求產物",

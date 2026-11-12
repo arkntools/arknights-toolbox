@@ -107,6 +107,7 @@
   },
   "planner": {
     "noNeed": "根本不需要计算啦……",
+    "infeasible": "当前设置下无法完成规划，请检查「材料筛选」和「关卡选择」设置",
     "title": "结果仅供参考",
     "expectedAP": "预计消耗@:(item.AP_GAMEPLAY)：",
     "targetMaterial": "需求产物",

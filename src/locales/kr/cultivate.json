@@ -106,6 +106,7 @@
   },
   "planner": {
     "noNeed": "계산할 항목이 없습니다",
+    "infeasible": "현재 설정으로는 계획을 완료할 수 없습니다. 「재료 필터」와 「스테이지 선택」 설정을 확인해 주세요.",
     "title": "결과 (참고용)",
     "expectedAP": "예상 @:(item.AP_GAMEPLAY): ",
     "targetMaterial": "목표 재료",

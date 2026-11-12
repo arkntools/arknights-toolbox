@@ -26,6 +26,7 @@ import SklandQrLoginDialog from '@/components/material/SklandQrLoginDialog.vue';
 import Ajax from '@/utils/ajax';
 import * as clipboard from '@/utils/clipboard';
 import pickClone from '@/utils/pickClone';
+import planChips from '@/utils/planChips';
 import { MATERIAL_TAG_BTN_COLOR } from '@/utils/constant';
 import MultiAccount from '@/utils/MultiAccount';
 import NamespacedLocalStorage from '@/utils/NamespacedLocalStorage';
@@ -809,14 +810,33 @@ export default defineComponent({
         model.variables['conv-cardExp'] = this.planConvCardExp;
       }
 
+      const chipPlan = this.selected.type.chip
+        ? planChips({
+            materials: this.materialTypeGroup.chip,
+            stages: this.dropTableUsedByPlanner,
+            variables: model.variables,
+            constraints: model.constraints,
+          })
+        : { feasible: true, fixedVariables: {} };
+      if (!chipPlan.feasible) return { feasible: false };
+      for (const [name, times] of Object.entries(chipPlan.fixedVariables)) {
+        const key = `fixed-chip-${name}`;
+        model.constraints[key] = { equal: times };
+        model.variables[name] = { ...model.variables[name], [key]: 1 };
+      }
+
       const result = Linprog.Solve(model);
 
-      if (!result.feasible) return null;
+      if (!result.feasible) return { feasible: false };
       delete result.feasible;
       delete result.result;
       delete result.bounded;
       delete result.isIntegral;
       delete result.have;
+      for (const [name, times] of Object.entries(chipPlan.fixedVariables)) {
+        if (times > 0) result[name] = times;
+        else delete result[name];
+      }
 
       const deltaGet = {};
 
@@ -867,7 +887,9 @@ export default defineComponent({
         _.pickBy(result, (v, k) => k.startsWith('synt-')),
         (r, v, k) => {
           const name = k.split('synt-')[1];
-          v = _.round(deltaGet[name] > 0 ? v - deltaGet[name] : v, 1);
+          if (!(k in chipPlan.fixedVariables)) {
+            v = _.round(deltaGet[name] > 0 ? v - deltaGet[name] : v, 1);
+          }
           if (v <= 0) return;
           const curM = this.materialTable[name];
           if (curM.type === MaterialTypeEnum.MATERIAL) {
@@ -875,7 +897,7 @@ export default defineComponent({
           }
           r.push({
             name,
-            num: v,
+            num: v * this.syntProdNum(name),
           });
         },
         [],
@@ -888,6 +910,7 @@ export default defineComponent({
       synthesisCost = _.round(synthesisCost);
 
       return {
+        feasible: true,
         cost: _.sumBy(stagePairs, p => p[1].cost),
         stages,
         synthesis,
@@ -1763,13 +1786,28 @@ export default defineComponent({
       this.plannerInitedMd5 = this.curDataMd5;
       this.plannerInited = true;
     },
-    showPlan() {
-      if (!this.plan || this.plan.cost === 0) {
-        this.$alert(this.$t('cultivate.planner.noNeed'), () => {}, {
-          confirmText: this.$t('common.okay'),
-        });
-      } else {
-        this.$nextTick(() => this.$refs.plannerDialog.open());
+    async showPlan() {
+      this.apbDisabled = true;
+      try {
+        let plan = this.plan;
+        if (plan === null) {
+          await this.initPlanner();
+          plan = this.plan;
+        }
+        if (plan === null) return;
+        if (!plan.feasible || plan.cost === 0) {
+          const message = plan.feasible
+            ? 'cultivate.planner.noNeed'
+            : 'cultivate.planner.infeasible';
+          this.$alert(this.$t(message), () => {}, {
+            confirmText: this.$t('common.okay'),
+          });
+        } else {
+          await this.$nextTick();
+          await this.$refs.plannerDialog.open();
+        }
+      } finally {
+        this.apbDisabled = false;
       }
     },
     async resetPenguinData() {

@@ -105,6 +105,7 @@
   },
   "planner": {
     "noNeed": "計算は不要です",
+    "infeasible": "現在の設定では計画を作成できません。「素材フィルター」と「ステージ選択」の設定を確認してください。",
     "title": "結果はあくまでも参考であり期待値です",
     "expectedAP": "@:(item.AP_GAMEPLAY)の期待値総計消費：",
     "targetMaterial": "対象ドロップ素材",

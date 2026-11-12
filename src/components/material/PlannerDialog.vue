@@ -2,7 +2,7 @@
   <div id="planner" class="mdui-dialog mdui-typo" ref="dialogRef">
     <div class="mdui-dialog-title">
       {{ $t('cultivate.planner.title') }}
-      <p class="mdui-m-b-0 mdui-m-t-2" style="font-size: 15px">
+      <p v-if="plan && plan.feasible" class="mdui-m-b-0 mdui-m-t-2" style="font-size: 15px">
         {{ $t('cultivate.planner.expectedAP') }}<code>{{ plan.cost }}</code
         ><br />
         <span v-theme-class="['mdui-text-color-blue-900', 'mdui-text-color-blue-200']">{{
@@ -30,7 +30,7 @@
         :is-penguin-data-supported-server="parent.isPenguinDataSupportedServer"
       />
     </div>
-    <div class="mdui-dialog-content">
+    <div v-if="plan && plan.feasible" class="mdui-dialog-content">
       <div class="stage" v-for="stage in plan.stages" :key="stage.code">
         <h5 class="stage-title h-ul">
           <span class="stage-code"

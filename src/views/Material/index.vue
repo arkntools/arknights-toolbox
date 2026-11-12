@@ -338,13 +338,7 @@
                       'mdui-color-purple-a100 mdui-ripple-black',
                     ]"
                     :disabled="apbDisabled"
-                    @click="
-                      apbDisabled = true;
-                      initPlanner().then(() => {
-                        showPlan();
-                        apbDisabled = false;
-                      });
-                    "
+                    @click="showPlan"
                     >{{ $t('cultivate.panel.button.farmCalculation') }}</button
                   >
                   <button

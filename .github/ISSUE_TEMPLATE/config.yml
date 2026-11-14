@@ -1,0 +1,6 @@
+blank_issues_enabled: true
+
+contact_links:
+  - name: 由于维护者帐号被 Shadowban 导致无法正常维护项目，请前往 GitLab
+    url: https://gitlab.com/arkntools/arknights-toolbox
+    about: Due to the maintainer's account being shadowbanned, the project cannot be maintained. Please visit GitLab.

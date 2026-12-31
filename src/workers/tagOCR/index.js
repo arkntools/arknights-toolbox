@@ -29,7 +29,7 @@ const langDataNameMap = {
 let tsrWorker = null;
 let tsrCurLang = '';
 
-/** @type {{ getCombinedTagImg: (...args: any[]) => Promise<Buffer> }} */
+/** @type {{ getCombinedTagImg: (...args: any[]) => Promise<Buffer | null> }} */
 let imgWorker = null;
 
 let preInitPromise = null;
@@ -57,6 +57,7 @@ export const localTagOCR = async (lang, img) => {
   try {
     const imgBuffer = await img.arrayBuffer();
     const resultBuffer = await imgWorker.getCombinedTagImg(transfer(imgBuffer, [imgBuffer]));
+    if (!resultBuffer) return [];
     const {
       data: { text },
     } = await tsrWorker.recognize(resultBuffer);

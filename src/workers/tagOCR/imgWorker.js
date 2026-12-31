@@ -1,21 +1,20 @@
 import { transfer } from 'comlink';
 import Jimp from '@arkntools/scripts/dist/jimp4worker';
+import { minTagWidth, selectTagRects } from './layout.mjs';
 
 const THRESHOLD_MAX = 64;
 const SQUARE_RATIO = 3.1;
 
 export const getCombinedTagImg = async (...jimpArgs) => {
   const img = await Jimp.read(...jimpArgs);
-  let rects = getSquareRect(img);
-  const middleW = (a => a[Math.floor(a.length / 2)])(rects.map(r => r.w).sort());
-  rects = rects.filter(r => r.w - middleW < middleW * 0.1);
+  const rects = selectTagRects(getSquareRect(img));
+  if (!rects.length) return null;
   const squareMaxW = Math.max(...rects.map(r => r.w));
   const squareTotalH = rects.reduce((s, r) => s + r.h, 0);
-  const squareImgs = rects.map(r => img.clone().crop(r.x, r.y, r.w, r.h));
   const combineImg = new Jimp(squareMaxW, squareTotalH, 0xff);
-  squareImgs.reduce((curY, squareImg) => {
-    combineImg.blit(squareImg, 0, curY);
-    return curY + squareImg.getHeight();
+  rects.reduce((curY, r) => {
+    combineImg.blit(img, 0, curY, r.x, r.y, r.w, r.h);
+    return curY + r.h;
   }, 0);
   combineImg.invert().scale(2, Jimp.RESIZE_BEZIER);
   const data = await combineImg.getBufferAsync(Jimp.MIME_PNG);
@@ -36,14 +35,15 @@ const getSquareRect = img => {
   const w = img.getWidth();
   const h = img.getHeight();
 
-  const usedIdxSet = new Set();
-  const tagMinW = w * 0.1;
+  // 大屏截图有数百万个像素，逐像素放进 Set 会占用大量内存
+  const used = new Uint8Array(w * h);
+  const tagMinW = minTagWidth(w, h);
 
   const results = [];
 
   img.scan(0, 0, w, h, (curX, curY, curIdx) => {
     const isWhite = img.bitmap.data[curIdx] === 255;
-    if (!isWhite || usedIdxSet.has(curIdx)) return;
+    if (!isWhite || used[curY * w + curX]) return;
 
     // 找最大XY
     let maxX = (() => {
@@ -87,12 +87,12 @@ const getSquareRect = img => {
     let isStacked = false;
     for (let y = curY; y < maxY; y++) {
       for (let x = curX; x < maxX; x++) {
-        const idx = img.getPixelIndex(x, y);
-        if (usedIdxSet.has(idx)) {
+        const idx = y * w + x;
+        if (used[idx]) {
           isStacked = true;
           continue;
         }
-        usedIdxSet.add(idx);
+        used[idx] = 1;
       }
     }
     if (isStacked) return;
